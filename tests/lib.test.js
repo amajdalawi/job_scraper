@@ -28,5 +28,5 @@ test("a full record upgrades a card", () => {
 
 test("blockText keeps paragraphs and bullets", () => {
   const doc = page("<div id=x><p>Hello  there</p><ul><li><p>One</p></li><li>Two</li></ul><script>no()</script></div>");
-  assert.equal(JS.dom.blockText(doc.querySelector("#x")), "Hello there\n\n- One\n\n- Two");
+  assert.equal(JS.dom.blockText(doc.querySelector("#x")), "Hello there\n- One\n- Two");
 });

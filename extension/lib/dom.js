@@ -4,15 +4,12 @@
 
   const squash = (s) => (s || "").replace(/\s+/g, " ").trim();
 
-  // One-line text. LinkedIn renders some labels twice (visible + screen
-  // reader); in that case keep only the visible copy.
+  // One-line text. LinkedIn renders some labels twice, as sibling spans: one
+  // for screen readers, one aria-hidden. Keep only the visible (hidden) copy.
   function line(el) {
     if (!el) return "";
-    if (el.querySelector(".visually-hidden")) {
-      const visible = squash(el.querySelector('[aria-hidden="true"]')?.textContent);
-      if (visible) return visible;
-    }
-    return squash(el.textContent);
+    const visible = squash(el.querySelector(':scope > span[aria-hidden="true"]')?.textContent);
+    return visible || squash(el.textContent);
   }
 
   // First non-empty match, trying selectors in order of preference.
@@ -49,8 +46,9 @@
     })(el);
     return out
       .split("\n").map((l) => l.trim()).join("\n")
-      .replace(/^- \n+/gm, "- ")
+      .replace(/^-\n+/gm, "- ")
       .replace(/\n{3,}/g, "\n\n")
+      .replace(/\n\n(?=- )/g, "\n")
       .trim();
   }
 
