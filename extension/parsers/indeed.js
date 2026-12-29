@@ -1,8 +1,8 @@
-// The job list was checked on a real page. TODO: the open job and company
-// pages were written without one; see README.
+// The job list and the open job beside it were checked on real pages. TODO:
+// company pages and standalone job pages were not; see README.
 (function (root) {
   const JS = (root.JobScraper ||= {});
-  const { line, firstLine, blockText } = JS.dom;
+  const { line, first, firstLine, blockText } = JS.dom;
   const { isEmployment, isSalary, splitLocation } = JS.fields;
   const { makeRecord } = JS.records;
 
@@ -34,37 +34,56 @@
     });
   }
 
+  // The open job's own id, from its Apply link. Jobs without one return "".
+  function paneId(doc) {
+    for (const a of doc.querySelectorAll('[data-testid="primary-apply-action"] a[href]')) {
+      const m = /(?:[?&]|%3F|%26)jk(?:=|%3D)([0-9a-f]{16})/i.exec(a.getAttribute("href"));
+      if (m) return m[1];
+    }
+    return "";
+  }
+
   function parseDetail(doc, url, cards) {
-    const title = cleanTitle(firstLine(doc, ['[data-testid="jobsearch-JobInfoHeader-title"]', "h1.jobsearch-JobInfoHeader-title"]));
+    const title = cleanTitle(firstLine(doc, [
+      '[data-testid="vj-job-title"]', '[data-testid="vj-job-title-compact"]', '[data-testid="jobsearch-JobInfoHeader-title"]',
+    ]));
     const standalone = url.pathname.startsWith("/viewjob");
-    // The first job opens by itself, without its id in the address; the list
-    // marks it as pressed.
-    const selected = doc.querySelector('a[data-jk][aria-pressed="true"]')?.getAttribute("data-jk");
-    const id = standalone ? url.searchParams.get("jk") : selected || url.searchParams.get("vjk");
+    // Without an id in the pane, use the list's selection. The first job opens
+    // by itself without its id in the address, but the list marks it as pressed.
+    const selected = () => doc.querySelector('a[data-jk][aria-pressed="true"]')?.getAttribute("data-jk") || url.searchParams.get("vjk");
+    const ownId = paneId(doc);
+    const id = standalone ? url.searchParams.get("jk") : ownId || selected();
     if (!id) return [];
 
     const ld = standalone ? JS.jsonld.jobPosting(doc) : {};
-    const companyLink = doc.querySelector('[data-testid="inlineHeader-companyName"] a[href*="/cmp/"]');
+    const card = cards.find((c) => c?.id === id);
+    const companyLink = first(doc, [
+      '[data-testid="company-info-metadata"] a[href*="/cmp/"]', '[data-testid="inlineHeader-companyName"] a[href*="/cmp/"]',
+    ]);
     const company = companyFrom(companyLink?.getAttribute("href"), url);
-    const companyName = line(companyLink) || firstLine(doc, ['[data-testid="inlineHeader-companyName"]']) || ld.companyName;
+    const shownCompany = line(companyLink) || firstLine(doc, ['[data-testid="inlineHeader-companyName"]']);
 
-    // In search, the selection can change before the pane does. Only trust the
-    // pane if its title and company match the selected card.
+    // In search, the pane and the list can change at different moments. Skip
+    // the pane if it disagrees with the job's card. A job missing from the list
+    // is only trusted if the pane itself has the id.
     if (!standalone) {
-      const card = cards.find((c) => c?.id === id);
-      if (!card || card.title !== title || (companyName && card.companyName !== companyName)) return [];
+      if (!title || (!card && !ownId)) return [];
+      if (card && (card.title !== title || (shownCompany && card.companyName !== shownCompany))) return [];
     }
 
-    const labels = [...doc.querySelectorAll("#salaryInfoAndJobType span")].map(line);
-    const description = blockText(doc.querySelector("#jobDescriptionText")) || ld.description;
-    const where = splitLocation(firstLine(doc, ['[data-testid="inlineHeader-companyLocation"]', '[data-testid="job-location"]']));
+    const companyName = shownCompany || card?.companyName || ld.companyName;
+    const labels = [...doc.querySelectorAll('[data-testid="structured-job-summary"] div[dir], #salaryInfoAndJobType span')].map(line);
+    const description = blockText(first(doc, [".simple-job-description-html", "#jobDescriptionText"])) || ld.description;
+    const where = splitLocation(
+      line(companyLink?.closest('[data-testid="company-info-metadata"]') && companyLink.parentElement.nextElementSibling)
+      || firstLine(doc, ['[data-testid="inlineHeader-companyLocation"]', '[data-testid="job-location"]']));
 
     return [
       makeRecord("job", {
         source, id, url: `${url.origin}/viewjob?jk=${id}`,
         title: title || ld.title, companyName, ...company,
-        location: where.location || ld.location,
-        workplaceType: where.workplaceType,
+        location: card?.location || where.location || ld.location,
+        workplaceType: card?.workplaceType || where.workplaceType,
         salary: labels.find(isSalary) || ld.salary,
         employmentType: labels.find(isEmployment) || ld.employmentType,
         postedDate: (ld.postedAt || "").slice(0, 10),

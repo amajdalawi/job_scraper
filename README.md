@@ -36,8 +36,8 @@ when it restarts; a permanent install needs signing by Mozilla (`npx web-ext sig
 | LinkedIn job search, with an open job | Tested on a real page (December 2026, English interface) |
 | LinkedIn job on its own page | Shares the open-job code, not tested on a real page |
 | LinkedIn company page | Written without a real page |
-| Indeed job list | Tested on a real page (December 2026, English interface) |
-| Indeed open job and its description, company page | Written without a real page |
+| Indeed job list, and the open job beside it | Tested on real pages (December 2026, English interface) |
+| Indeed job in its own tab, company page | Written without a real page |
 
 To fix a page, save its HTML in `tests/private/` (git-ignored, since pages can contain
 personal data) and adjust the parser against it. The popup's "This page" line shows what is

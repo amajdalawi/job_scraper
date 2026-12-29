@@ -1,4 +1,4 @@
-// Cards follow a real page (December 2026). The open-job pane is from memory.
+// Cards and livePane follow real pages (December 2026). pane is an older layout, from memory.
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -66,4 +66,47 @@ test("reads every visible job on a saved real page", { skip: !fs.existsSync(save
   const jobs = parse(fs.readFileSync(saved, "utf8"), "https://be.indeed.com/jobs?q=mainframe");
   assert.equal(jobs.length, 15);
   for (const j of jobs) assert.ok(j.title && j.companyName && j.location && !/ in /.test(j.location), JSON.stringify(j));
+});
+
+const livePane = (id, title, { company = "ACME", text = "Hello", pay = "Pay information not provided" } = {}) => `
+  <div data-testid="desktop-job-header"><h5 data-testid="vj-job-title">${title}</h5>
+    <div data-testid="company-info-metadata"><div><div><div><a href="http://be.indeed.com/cmp/Acme">${company}<div><svg></svg></div></a></div><div dir="ltr">Hybrid work in Ghent</div></div></div></div>
+    <div data-testid="primary-apply-action">${id && `<a href="https://smartapply.indeed.com/x?pingbackUrl=https%3A%2F%2Fgdc.indeed.com%2Fc%3Fco%3DBE%26jk%3D${id}%26mvj%3D0">Apply</a>`}</div></div>
+  <div data-testid="structured-job-summary"><div dir="ltr">${pay}</div><div dir="ltr">Full-time</div></div>
+  <div class="simple-job-description-html"><style>p { color: red }</style><p>${text}</p></div>`;
+const A = "aaaaaaaaaaaaaaaa", B = "bbbbbbbbbbbbbbbb";
+const fullOf = (html) => parse(html, "https://be.indeed.com/jobs?q=x").find((r) => r.detail === "full");
+
+test("open job: the pane's own id decides between identical cards", () => {
+  const cards = card(A, "Dev", { link: 'aria-pressed="true"' }) + card(B, "Dev");
+  const job = fullOf(cards + livePane(B, "Dev", { pay: "€3,000 a month" }));
+  assert.deepEqual([job.id, job.description, job.salary, job.employmentType, job.companyId], [B, "Hello", "€3,000 a month", "Full-time", "Acme"]);
+});
+
+test("open job: without its own id, the selected card must match", () => {
+  const cards = card(A, "Dev", { link: 'aria-pressed="true"' }) + card(B, "Ops");
+  assert.equal(fullOf(cards + livePane("", "Dev")).id, A);
+  assert.equal(fullOf(cards + livePane("", "Ops")), undefined);
+});
+
+test("open job: skipped while it disagrees with its card", () => {
+  assert.equal(fullOf(card(A, "Dev") + livePane(A, "Ops")), undefined);
+});
+
+test("open job: works when the job is not in the list", () => {
+  const job = fullOf(card(A, "Dev") + livePane(B, "Ops"));
+  assert.deepEqual([job.id, job.location, job.workplaceType], [B, "Ghent", "Hybrid"]);
+});
+
+const savedJob = path.join(__dirname, "private", "indeed-job.html");
+test("reads the open job on a saved real page", { skip: !fs.existsSync(saved) || !fs.existsSync(savedJob) }, () => {
+  const r = parse(fs.readFileSync(saved, "utf8") + fs.readFileSync(savedJob, "utf8"), "https://be.indeed.com/jobs?q=mainframe");
+  const job = r.find((x) => x.detail === "full");
+  assert.deepEqual([job.id, job.title, job.companyName, job.companyId, job.location, job.employmentType, job.salary || ""],
+    ["aa2847cb2bc0836f", "COBOL Software Engineer", "ATS4IT", "Ats4it", "Flemish Region", "Full-time", ""]);
+  assert.match(job.description, /^ATS4IT supports its clients/);
+  assert.match(job.description, /- Experience with IBM IDz Workbench\.\n/);
+  assert.match(job.description, /we encourage you to apply!$/);
+  assert.doesNotMatch(job.description, /@layer|font-size/);
+  assert.deepEqual(r.filter((x) => x.type === "company").map((c) => [c.id, c.name]), [["Ats4it", "ATS4IT"]]);
 });
