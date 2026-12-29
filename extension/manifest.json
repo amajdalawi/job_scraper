@@ -1,0 +1,37 @@
+{
+  "manifest_version": 2,
+  "name": "Job Scraper",
+  "version": "0.1.0",
+  "description": "Saves job posts and companies from the LinkedIn and Indeed pages you visit. Data stays in your browser.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "job-scraper@localhost.local",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
+  "permissions": ["storage", "unlimitedStorage", "downloads"],
+  "icons": { "48": "icons/icon.svg", "96": "icons/icon.svg" },
+  "background": {
+    "scripts": ["lib/records.js", "lib/csv.js", "background/store.js", "background/background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://*.linkedin.com/*", "https://*.indeed.com/*"],
+      "js": [
+        "lib/records.js",
+        "lib/dom.js",
+        "lib/jsonld.js",
+        "parsers/linkedin.js",
+        "parsers/indeed.js",
+        "content/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_action": {
+    "default_title": "Job Scraper",
+    "default_icon": "icons/icon.svg",
+    "default_popup": "popup/popup.html"
+  }
+}
