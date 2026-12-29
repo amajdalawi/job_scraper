@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.web-extension-id
+# Saved real pages can contain personal data
+tests/private/
+exports/
