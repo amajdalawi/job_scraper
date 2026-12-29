@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Job Scraper</title>
+<link rel="stylesheet" href="popup.css">
+<header><h1>Job Scraper</h1><label><input type="checkbox" id="active"> Saving</label></header>
+<p id="counts"></p>
+<section><h2>This page</h2><p id="page"></p></section>
+<section><h2>Last seen</h2><ul id="recent"></ul></section>
+<section>
+  <h2>Sync</h2>
+  <form id="sync-form">
+    <input id="sync-url" type="text" placeholder="http://localhost:8000/sync" aria-label="Backend address">
+    <button>Save</button>
+  </form>
+  <p id="sync-status" role="status"></p>
+  <button id="sync-now">Sync now</button>
+</section>
+<footer>
+  <button data-export="csv">Export CSV</button>
+  <button data-export="json">Export JSON</button>
+  <button id="clear">Delete all</button>
+</footer>
+<script src="popup.js"></script>
+</html>
