@@ -2,9 +2,11 @@
 
 A Firefox extension that saves job posts and companies from LinkedIn and Indeed while you browse.
 
-- Search results: every job in the list is saved as it loads.
-- Opening a job: its full description is added to that same job, and its company is saved.
+- Search results: every job in the list is saved as it loads, along with its company.
+- Opening a job: its full description is added to that same job, and the company's page address to its company.
 - Everything is kept in the browser. If you set a backend address, changes are sent there every 5 minutes.
+
+- "Browse jobs and companies" in the popup opens a full page with both lists, filters and CSV export.
 
 It only reads pages you open. It never clicks, scrolls or loads anything itself.
 
@@ -28,6 +30,10 @@ when it restarts; a permanent install needs signing by Mozilla (`npx web-ext sig
     extension/background/  storage, merging, sync, export
     extension/lib/         record shape, text helpers, label parsing, CSV
     extension/popup/       status, sync address, export
+    extension/library/     full-page list of jobs and companies
+
+Companies are identified by name within each site, because job lists don't show the site's own
+company id. Two different companies with the same name therefore become one.
 
 ## What has been checked
 
@@ -54,8 +60,8 @@ The extension sends `POST <your address>` with JSON, at most 100 records per req
 - Answer with any 2xx status once stored. Anything else and the records are sent again later,
   so the same record can arrive twice. Ignore a `rev` lower than the one you have.
 - After "Delete all" in the extension, `rev` starts again from 1. Compare `updatedAt` if that matters.
-- `type` is `job` or `company`; a job's `companyId` matches a company's `id` for the same `source`.
-  Jobs only seen in a list have a `companyName` but no `companyId` yet.
+- `type` is `job` or `company`; a job's `companyKey` is the `key` of its company.
+  `siteId` is the site's own id for a company, empty until one of its jobs is opened.
 - `detail` is `full` once the job or company itself was opened, otherwise `card`.
 - `postedDate` is estimated from text like "2 weeks ago".
 

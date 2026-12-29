@@ -48,6 +48,11 @@ $("sync-form").addEventListener("submit", async (e) => {
 $("sync-now").addEventListener("click", async () => { $("sync-status").textContent = "Syncing…"; await send("sync"); render(); });
 for (const b of document.querySelectorAll("[data-export]")) b.addEventListener("click", () => send("export", { format: b.dataset.export }));
 
+$("browse").addEventListener("click", async () => {
+  await browser.tabs.create({ url: browser.runtime.getURL("library/library.html") });
+  window.close();
+});
+
 // Deleting needs a second click.
 let armed = false;
 $("clear").addEventListener("click", async () => {

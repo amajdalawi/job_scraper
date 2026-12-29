@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Saved jobs and companies</title>
+<link rel="icon" href="../icons/icon.svg">
+<link rel="stylesheet" href="library.css">
+<header>
+  <h1>Job Scraper</h1>
+  <nav>
+    <button data-view="jobs">Jobs <span id="jobs-total"></span></button>
+    <button data-view="companies">Companies <span id="companies-total"></span></button>
+  </nav>
+</header>
+
+<main>
+  <form id="jobs-filters" class="filters">
+    <input name="search" type="search" placeholder="Title, company, place or description" aria-label="Search jobs">
+    <select name="source" aria-label="Site"></select>
+    <select name="workplace" aria-label="Workplace"></select>
+    <select name="employment" aria-label="Employment type"></select>
+    <select name="company" aria-label="Company"></select>
+    <label><input name="described" type="checkbox"> Has description</label>
+    <select name="sort" aria-label="Sort jobs">
+      <option value="saved">Newest saved</option><option value="posted">Newest posted</option>
+      <option value="title">Title A–Z</option><option value="company">Company A–Z</option>
+    </select>
+  </form>
+  <form id="companies-filters" class="filters" hidden>
+    <input name="search" type="search" placeholder="Name, industry or place" aria-label="Search companies">
+    <select name="source" aria-label="Site"></select>
+    <select name="industry" aria-label="Industry"></select>
+    <select name="sort" aria-label="Sort companies">
+      <option value="jobs">Most jobs</option><option value="name">Name A–Z</option><option value="seen">Last seen</option>
+    </select>
+  </form>
+
+  <div class="bar">
+    <span id="count" role="status"></span>
+    <button id="reset">Clear filters</button>
+    <button id="export">Export this list (CSV)</button>
+  </div>
+
+  <div id="jobs-view" class="split">
+    <ul id="jobs"></ul>
+    <article id="job"></article>
+  </div>
+  <table id="companies-view" hidden>
+    <thead><tr><th>Company<th>Jobs<th>Places<th>Industry<th>Size<th>Pages</tr></thead>
+    <tbody id="companies"></tbody>
+  </table>
+  <button id="more" hidden>Show more</button>
+</main>
+<script src="../lib/records.js"></script>
+<script src="../lib/csv.js"></script>
+<script src="../lib/catalog.js"></script>
+<script src="../background/store.js"></script>
+<script src="library.js"></script>
+</html>
