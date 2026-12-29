@@ -10,8 +10,11 @@
   const isSalary = (s) => /\d/.test(s) && /[€$£]|\b(EUR|USD|GBP|CHF|CAD|AUD)\b/.test(s) && s.length < 80;
   const isPosted = (s) => /\bago$|^(posted|reposted|il y a|vor) .*\d/i.test(s);
 
-  // "Kassel (Hybrid)" -> { location: "Kassel", workplaceType: "Hybrid" }
+  // LinkedIn: "Kassel (Hybrid)", Indeed: "Hybrid work in Kassel"
+  // -> { location: "Kassel", workplaceType: "Hybrid" }
   function splitLocation(s) {
+    const indeed = /^(hybrid|remote)(?: work)?(?: in (.+))?$/i.exec(s);
+    if (indeed) return { location: indeed[2] || "", workplaceType: indeed[1] };
     const m = /^(.*\S)\s*\(([^()]+)\)$/.exec(s);
     return m && isWorkplace(m[2]) ? { location: m[1], workplaceType: m[2] } : { location: s, workplaceType: "" };
   }
