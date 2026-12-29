@@ -21,6 +21,7 @@
       "js": [
         "lib/records.js",
         "lib/dom.js",
+        "lib/fields.js",
         "lib/jsonld.js",
         "parsers/linkedin.js",
         "parsers/indeed.js",
