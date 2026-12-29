@@ -1,7 +1,7 @@
 // Saved records in browser.storage.local, one entry per job or company.
 (function (root) {
   const JS = (root.JobScraper ||= {});
-  const { keyOf, mergeRecord, needsSync } = JS.records;
+  const { keyOf, nameId, companyOf, mergeRecord, needsSync } = JS.records;
   const RECORD_KEY = /^(job|company):/;
   const DEFAULTS = { paused: false, syncUrl: "", lastSync: null };
 
@@ -22,7 +22,9 @@
       all,
       unsynced: async () => (await all()).filter(needsSync),
 
-      save: (records) => exclusive(async () => {
+      // Each job also saves its company.
+      save: (found) => exclusive(async () => {
+        const records = found.flatMap((r) => (r.type === "job" ? [r, companyOf(r)] : [r])).filter(Boolean);
         const saved = await area.get(records.map(keyOf));
         const now = new Date().toISOString();
         for (const r of records) saved[keyOf(r)] = mergeRecord(saved[keyOf(r)], r, now);
@@ -35,6 +37,31 @@
         const saved = await area.get(sent.map((r) => r.key));
         for (const r of sent) if (saved[r.key]) saved[r.key].syncedRev = r.rev;
         await area.set(saved);
+      }),
+
+      // Converts records saved before companies were identified by name, and
+      // adds the companies of jobs saved back then. Does nothing on later runs.
+      upgrade: () => exclusive(async () => {
+        const old = await all();
+        const saved = Object.fromEntries(old.map((r) => [r.key, r]));
+        const changed = {};
+        const outdated = [];
+        const put = (r, now) => {
+          const key = keyOf(r);
+          changed[key] = mergeRecord(changed[key] || saved[key], r, now);
+        };
+        for (const r of old) {
+          if (r.type === "company" && r.id !== nameId(r.name)) {
+            put({ ...r, siteId: r.id, id: nameId(r.name) }, r.lastSeen);
+            outdated.push(r.key);
+          } else if (r.type === "job" && r.companyName && !r.companyKey) {
+            const company = companyOf(r);
+            changed[r.key] = { ...r, companyKey: keyOf(company), rev: r.rev + 1 };
+            put(company, r.lastSeen);
+          }
+        }
+        await area.set(changed);
+        await area.remove(outdated);
       }),
 
       clear: () => exclusive(async () => area.remove((await all()).map((r) => r.key))),

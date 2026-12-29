@@ -4,25 +4,38 @@
 
   const FIELDS = {
     job: [
-      "title", "companyName", "companyId", "companyUrl", "location", "workplaceType",
+      "title", "companyName", "companyKey", "companyId", "companyUrl", "location", "workplaceType",
       "employmentType", "salary", "postedText", "postedDate", "description",
     ],
     company: [
-      "name", "industry", "size", "headquarters", "founded", "website",
+      "name", "siteId", "industry", "size", "headquarters", "founded", "website",
       "specialties", "followers", "description",
     ],
   };
   // "6 days ago" gets vaguer over time ("1 week ago"), so the first sighting wins.
   const KEEP_FIRST = new Set(["postedText", "postedDate"]);
 
+  // Job lists show a company's name but not its id on the site, so companies
+  // are identified by name. The site's own id, once seen, is kept in siteId.
+  const nameId = (name) => (name || "").toLowerCase().replace(/\s+/g, " ").trim();
+
   // detail: "card" = seen in a list or summary; "full" = its own page or pane.
   function makeRecord(type, { source, id, url, detail = "card", ...values }) {
+    if (type === "company") {
+      values.siteId = id;
+      id = nameId(values.name);
+    } else if (values.companyName) {
+      values.companyKey = `company:${source}:${nameId(values.companyName)}`;
+    }
     const nameField = type === "job" ? "title" : "name";
     if (!source || !id || !values[nameField]) return null;
     const record = { type, source, id: String(id), url: url || "", detail };
     for (const field of FIELDS[type]) record[field] = values[field] || "";
     return record;
   }
+
+  // The company as far as a job tells us about it; null if it has no name.
+  const companyOf = (job) => makeRecord("company", { source: job.source, id: job.companyId, url: job.companyUrl, name: job.companyName });
 
   const keyOf = (r) => `${r.type}:${r.source}:${r.id}`;
 
@@ -48,5 +61,5 @@
 
   const needsSync = (r) => r.rev !== r.syncedRev;
 
-  JS.records = { FIELDS, makeRecord, keyOf, mergeRecord, needsSync };
+  JS.records = { FIELDS, nameId, makeRecord, companyOf, keyOf, mergeRecord, needsSync };
 })(globalThis);

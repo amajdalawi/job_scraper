@@ -60,4 +60,4 @@ browser.runtime.onMessage.addListener((message) => handlers[message?.type]?.(mes
 
 browser.alarms.create("sync", { periodInMinutes: 5 });
 browser.alarms.onAlarm.addListener(() => sync());
-updateBadge();
+store.upgrade().then(updateBadge);

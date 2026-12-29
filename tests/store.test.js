@@ -64,3 +64,39 @@ test("only addresses on this machine can be used for sync", () => {
 test("csv quotes text and defuses formulas", () => {
   assert.equal(JS.toCsv([{ a: '=1+1', b: 'x "y", z' }], ["a", "b"]), '\uFEFFa,b\r\n\'=1+1,"x ""y"", z"');
 });
+
+const companies = async (store) => (await store.all()).filter((r) => r.type === "company")
+  .map((c) => [c.key, c.name, c.siteId, c.url]);
+
+test("a job seen only in a list saves its company; opening it adds the page address", async () => {
+  const { store } = await setup();
+  await store.save([job({ companyName: "Ingenieurbüro GRASSL" }), job({ id: "2", companyName: "Ingenieurbüro GRASSL" }), job({ id: "3" })]);
+  const key = "company:linkedin:ingenieurbüro grassl";
+  assert.deepEqual(await companies(store), [[key, "Ingenieurbüro GRASSL", "", ""]]);
+  assert.equal((await store.all()).find((r) => r.id === "1").companyKey, key);
+  await store.save([job({ companyName: "Ingenieurbüro GRASSL", companyId: "grassl", companyUrl: "https://x/grassl", detail: "full" })]);
+  assert.deepEqual(await companies(store), [[key, "Ingenieurbüro GRASSL", "grassl", "https://x/grassl"]]);
+});
+
+test("upgrade converts records saved by the first version, once", async () => {
+  const area = fakeArea();
+  const old = (key, v) => ({ key, source: "linkedin", detail: "card", firstSeen: "2026-12-01", lastSeen: "2026-12-02", rev: 1, syncedRev: 1, ...v });
+  await area.set({
+    settings: { paused: true },
+    "job:linkedin:1": old("job:linkedin:1", { type: "job", id: "1", title: "Dev", companyName: "ACME", companyId: "acme-gmbh", description: "Long" }),
+    "job:linkedin:2": old("job:linkedin:2", { type: "job", id: "2", title: "Ops", companyName: "EY" }),
+    "company:linkedin:acme-gmbh": old("company:linkedin:acme-gmbh", { type: "company", id: "acme-gmbh", name: "ACME", url: "https://x/a", industry: "IT" }),
+  });
+  const store = JS.createStore(area);
+  await store.upgrade();
+  assert.deepEqual((await companies(store)).sort(), [
+    ["company:linkedin:acme", "ACME", "acme-gmbh", "https://x/a"], ["company:linkedin:ey", "EY", "", ""],
+  ]);
+  const all = await store.all();
+  assert.equal(all.find((r) => r.name === "ACME").industry, "IT");
+  assert.equal(all.find((r) => r.id === "1").description, "Long");
+  assert.equal((await store.unsynced()).length, 4);
+  assert.equal((await store.settings()).paused, true);
+  await store.upgrade();
+  assert.deepEqual(await store.all(), all);
+});

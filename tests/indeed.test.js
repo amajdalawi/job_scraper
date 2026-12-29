@@ -20,7 +20,7 @@ const pane = (title) => `<h2 data-testid="jobsearch-JobInfoHeader-title"><span>$
 
 test("search page: cards plus the selected job", () => {
   const r = parse(card("a1", "Dev") + card("b2", "Ops") + pane("Ops"), "https://de.indeed.com/jobs?q=x&vjk=b2");
-  assert.deepEqual(r.map((x) => `${x.type}:${x.id}:${x.detail}`), ["job:a1:card", "job:b2:card", "job:b2:full", "company:Acme:card"]);
+  assert.deepEqual(r.map((x) => `${x.type}:${x.id}:${x.detail}`), ["job:a1:card", "job:b2:card", "job:b2:full", "company:acme:card"]);
   assert.equal(r[2].description, "Hallo");
   assert.equal(r[2].salary, "50.000 € pro Jahr");
 });
@@ -108,5 +108,5 @@ test("reads the open job on a saved real page", { skip: !fs.existsSync(saved) ||
   assert.match(job.description, /- Experience with IBM IDz Workbench\.\n/);
   assert.match(job.description, /we encourage you to apply!$/);
   assert.doesNotMatch(job.description, /@layer|font-size/);
-  assert.deepEqual(r.filter((x) => x.type === "company").map((c) => [c.id, c.name]), [["Ats4it", "ATS4IT"]]);
+  assert.deepEqual(r.filter((x) => x.type === "company").map((c) => [c.id, c.siteId, c.name]), [["ats4it", "Ats4it", "ATS4IT"]]);
 });
