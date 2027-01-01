@@ -31,9 +31,20 @@ when it restarts; a permanent install needs signing by Mozilla (`npx web-ext sig
     extension/lib/         record shape, text helpers, label parsing, CSV
     extension/popup/       status, sync address, export
     extension/library/     full-page list of jobs and companies
+    extension/data/        city names, built by scripts/build-cities.js
 
 Companies are identified by name within each site, because job lists don't show the site's own
 company id. Two different companies with the same name therefore become one.
+
+## Countries
+
+Job lists often show only a city, so each job also gets a `country`, and `countryFrom` says where
+it came from: `page` (the site named it), `site` (Indeed's country site, such as be.indeed.com)
+or `city` (looked up in a bundled list, nothing is sent anywhere). If a city name is used in
+several countries and none clearly dominates, `country` stays empty until the job is opened.
+
+City names come from [GeoNames](https://www.geonames.org/), licensed under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), filtered and regrouped.
 
 ## What has been checked
 

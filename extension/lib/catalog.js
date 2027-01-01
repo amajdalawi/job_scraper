@@ -2,6 +2,7 @@
 (function (root) {
   const JS = (root.JobScraper ||= {});
   const norm = JS.records.nameId;
+  const { placeOf } = JS.places;
 
   const distinct = (values) => {
     const seen = new Map();
@@ -27,7 +28,8 @@
       return {
         key, name,
         jobCount: posts.length,
-        locations: distinct(posts.map((j) => j.location)),
+        locations: distinct(posts.map(placeOf)),
+        countries: distinct(posts.map((j) => j.country)),
         sources: distinct(all.map((r) => r.source)),
         links: own.filter((r) => r.url).map((r) => ({ source: r.source, url: r.url })),
         industry: info("industry"), size: info("size"), headquarters: info("headquarters"),
@@ -45,6 +47,9 @@
   };
   const same = (wanted, value) => !wanted || norm(wanted) === norm(value);
 
+  const UNKNOWN = "?";
+  const inCountry = (wanted, countries) => !wanted || (wanted === UNKNOWN ? !countries.some(Boolean) : countries.includes(wanted));
+
   const byText = (field) => (a, b) => (a[field] || "").localeCompare(b[field] || "", undefined, { sensitivity: "base" });
   const newest = (field) => (a, b) => (b[field] || "").localeCompare(a[field] || "");
   const JOB_SORTS = { saved: newest("firstSeen"), posted: newest("postedDate"), title: byText("title"), company: byText("companyName") };
@@ -52,15 +57,15 @@
 
   const filterJobs = (jobs, f) => jobs.filter((j) =>
     same(f.source, j.source) && same(f.workplace, j.workplaceType) && same(f.employment, j.employmentType)
-    && same(f.company, j.companyName)
+    && same(f.company, j.companyName) && inCountry(f.country, [j.country])
     && (!f.described || j.description)
-    && hasWords(f.search, [j.title, j.companyName, j.location, j.salary, j.description]),
+    && hasWords(f.search, [j.title, j.companyName, placeOf(j), j.salary, j.description]),
   ).sort(JOB_SORTS[f.sort] || JOB_SORTS.saved);
 
   const filterCompanies = (companies, f) => companies.filter((c) =>
-    (!f.source || c.sources.includes(f.source)) && same(f.industry, c.industry)
+    (!f.source || c.sources.includes(f.source)) && same(f.industry, c.industry) && inCountry(f.country, c.countries)
     && hasWords(f.search, [c.name, c.industry, c.headquarters, c.locations, c.description]),
   ).sort(COMPANY_SORTS[f.sort] || COMPANY_SORTS.jobs);
 
-  JS.catalog = { build, filterJobs, filterCompanies, distinct };
+  JS.catalog = { UNKNOWN, build, filterJobs, filterCompanies, distinct };
 })(globalThis);

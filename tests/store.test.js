@@ -100,3 +100,17 @@ test("upgrade converts records saved by the first version, once", async () => {
   await store.upgrade();
   assert.deepEqual(await store.all(), all);
 });
+
+test("countries are added on save and to older jobs, and the page's own answer wins", async () => {
+  const area = fakeArea();
+  await JS.createStore(area).save([job({ id: "9", location: "Kassel" })]);
+  const cities = new Map([["kassel", "DE"], ["bern", "DE"]]);
+  const store = JS.createStore(area, async (j) => JS.places.locate(j, cities));
+  const countries = async () => Object.fromEntries((await store.all()).map((r) => [r.id, [r.country, r.countryFrom]]));
+  await store.save([job({ location: "Bern" }), job({ id: "2", location: "Unclear" })]);
+  await store.upgrade();
+  assert.deepEqual(await countries(), { 1: ["Germany", "city"], 2: ["", ""], 9: ["Germany", "city"] });
+  await store.save([job({ location: "Bern, Switzerland", detail: "full" })]);
+  await store.save([job({ location: "Bern" })]);
+  assert.deepEqual((await countries())[1], ["Switzerland", "page"]);
+});

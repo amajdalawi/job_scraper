@@ -1,5 +1,8 @@
-const { createStore, createSync, isAllowedSyncUrl, toCsv, records } = globalThis.JobScraper;
-const store = createStore(browser.storage.local);
+const { createStore, createSync, isAllowedSyncUrl, toCsv, records, places } = globalThis.JobScraper;
+
+const cities = fetch(browser.runtime.getURL("data/cities.json")).then((r) => r.json()).then(places.readCities)
+  .catch((e) => { console.warn("[Job Scraper] no city list:", e); return new Map(); });
+const store = createStore(browser.storage.local, async (job) => places.locate(job, await cities));
 const sync = createSync(store, (...args) => fetch(...args));
 
 async function updateBadge() {

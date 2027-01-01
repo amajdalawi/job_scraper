@@ -17,6 +17,7 @@
   <form id="jobs-filters" class="filters">
     <input name="search" type="search" placeholder="Title, company, place or description" aria-label="Search jobs">
     <select name="source" aria-label="Site"></select>
+    <select name="country" aria-label="Country"></select>
     <select name="workplace" aria-label="Workplace"></select>
     <select name="employment" aria-label="Employment type"></select>
     <select name="company" aria-label="Company"></select>
@@ -29,6 +30,7 @@
   <form id="companies-filters" class="filters" hidden>
     <input name="search" type="search" placeholder="Name, industry or place" aria-label="Search companies">
     <select name="source" aria-label="Site"></select>
+    <select name="country" aria-label="Country"></select>
     <select name="industry" aria-label="Industry"></select>
     <select name="sort" aria-label="Sort companies">
       <option value="jobs">Most jobs</option><option value="name">Name A–Z</option><option value="seen">Last seen</option>
@@ -53,6 +55,7 @@
 </main>
 <script src="../lib/records.js"></script>
 <script src="../lib/csv.js"></script>
+<script src="../lib/places.js"></script>
 <script src="../lib/catalog.js"></script>
 <script src="../background/store.js"></script>
 <script src="library.js"></script>

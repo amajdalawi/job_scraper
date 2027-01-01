@@ -4,7 +4,7 @@
 
   const FIELDS = {
     job: [
-      "title", "companyName", "companyKey", "companyId", "companyUrl", "location", "workplaceType",
+      "title", "companyName", "companyKey", "companyId", "companyUrl", "location", "country", "countryFrom", "workplaceType",
       "employmentType", "salary", "postedText", "postedDate", "description",
     ],
     company: [

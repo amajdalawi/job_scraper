@@ -5,8 +5,9 @@
   const RECORD_KEY = /^(job|company):/;
   const DEFAULTS = { paused: false, syncUrl: "", lastSync: null };
 
-  // `area` is browser.storage.local, or a fake one in tests.
-  JS.createStore = function (area) {
+  // `area` is browser.storage.local, or a fake one in tests. `locate` resolves
+  // to { country, countryFrom } for a job, or null if its country is unclear.
+  JS.createStore = function (area, locate = async () => null) {
     // One write at a time, so two tabs can't overwrite each other's merge.
     let queue = Promise.resolve();
     function exclusive(task) {
@@ -24,7 +25,11 @@
 
       // Each job also saves its company.
       save: (found) => exclusive(async () => {
-        const records = found.flatMap((r) => (r.type === "job" ? [r, companyOf(r)] : [r])).filter(Boolean);
+        const records = [];
+        for (const r of found) {
+          if (r.type !== "job") records.push(r);
+          else records.push({ ...r, ...(await locate(r)) }, ...[companyOf(r)].filter(Boolean));
+        }
         const saved = await area.get(records.map(keyOf));
         const now = new Date().toISOString();
         for (const r of records) saved[keyOf(r)] = mergeRecord(saved[keyOf(r)], r, now);
@@ -39,8 +44,8 @@
         await area.set(saved);
       }),
 
-      // Converts records saved before companies were identified by name, and
-      // adds the companies of jobs saved back then. Does nothing on later runs.
+      // Brings records from earlier versions up to date: companies identified by
+      // name, a company for every job, and countries. Changes nothing when run again.
       upgrade: () => exclusive(async () => {
         const old = await all();
         const saved = Object.fromEntries(old.map((r) => [r.key, r]));
@@ -54,10 +59,13 @@
           if (r.type === "company" && r.id !== nameId(r.name)) {
             put({ ...r, siteId: r.id, id: nameId(r.name) }, r.lastSeen);
             outdated.push(r.key);
-          } else if (r.type === "job" && r.companyName && !r.companyKey) {
-            const company = companyOf(r);
-            changed[r.key] = { ...r, companyKey: keyOf(company), rev: r.rev + 1 };
-            put(company, r.lastSeen);
+          } else if (r.type === "job") {
+            const company = r.companyKey ? null : companyOf(r);
+            const place = r.country ? null : await locate(r);
+            if (company) put(company, r.lastSeen);
+            if (company || place) {
+              changed[r.key] = { ...r, ...place, ...(company && { companyKey: keyOf(company) }), rev: r.rev + 1 };
+            }
           }
         }
         await area.set(changed);

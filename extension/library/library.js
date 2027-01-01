@@ -1,4 +1,4 @@
-const { createStore, toCsv, catalog, records } = globalThis.JobScraper;
+const { createStore, toCsv, catalog, records, places } = globalThis.JobScraper;
 const store = createStore(browser.storage.local);
 const $ = (id) => document.getElementById(id);
 const SITES = { linkedin: "LinkedIn", indeed: "Indeed" };
@@ -32,6 +32,9 @@ function fillFilters() {
   const sites = Object.entries(SITES);
   const hiring = catalog.filterCompanies(data.companies.filter((c) => c.jobCount), { sort: "name" });
   setOptions("jobs-filters", "source", "All sites", sites);
+  const countries = [...values(data.jobs, "country"), [catalog.UNKNOWN, "Unknown country"]];
+  setOptions("jobs-filters", "country", "All countries", countries);
+  setOptions("companies-filters", "country", "All countries", countries);
   setOptions("jobs-filters", "workplace", "Any workplace", values(data.jobs, "workplaceType"));
   setOptions("jobs-filters", "employment", "Any employment type", values(data.jobs, "employmentType"));
   setOptions("jobs-filters", "company", "All companies", hiring.map((c) => [c.key, `${c.name} (${c.jobCount})`]));
@@ -44,7 +47,7 @@ const joined = (parts) => parts.filter(Boolean).join(" · ");
 function jobRow(job) {
   const button = el("button", { type: "button" },
     el("strong", { textContent: job.title }),
-    el("span", { textContent: joined([job.companyName, job.location, job.workplaceType]) }),
+    el("span", { textContent: joined([job.companyName, places.placeOf(job), job.workplaceType]) }),
     el("span", { textContent: joined([SITES[job.source], job.postedDate && `posted ${job.postedDate}`, job.description && "description saved"]) }));
   button.setAttribute("aria-pressed", job.key === openKey);
   button.addEventListener("click", () => {
@@ -66,7 +69,8 @@ function renderJob() {
     el("h2", { textContent: job.title }),
     el("p", {}, job.companyName, job.companyUrl && " · ", link(job.companyUrl, "Company page"), " · ", link(job.url, `Open on ${SITES[job.source]}`)),
     el("p", { className: "meta", textContent: joined([
-      job.location, job.workplaceType, job.employmentType, job.salary,
+      places.placeOf(job) + (job.countryFrom === "city" ? " (country worked out from the city name)" : ""),
+      job.workplaceType, job.employmentType, job.salary,
       job.postedDate && `posted ${job.postedDate}`, `saved ${job.firstSeen.slice(0, 10)}`,
     ]) }),
     el("div", { className: "description", textContent: job.description || "No description yet. Open this job on the site to save it." }));
@@ -78,9 +82,9 @@ function companyRow(c) {
     name = el("button", { type: "button", textContent: c.name, title: "Show this company's jobs" });
     name.addEventListener("click", () => showCompany(c.key));
   }
-  const places = c.locations.slice(0, 3).join(", ") + (c.locations.length > 3 ? ` +${c.locations.length - 3} more` : "");
+  const where = c.locations.slice(0, 3).join("; ") + (c.locations.length > 3 ? ` +${c.locations.length - 3} more` : "");
   const pages = [...c.links.map((l) => link(l.url, SITES[l.source])), link(c.website, "Website")];
-  return el("tr", {}, ...[[name], [String(c.jobCount)], [places], [c.industry], [c.size], pages].map((cell) => el("td", {}, ...cell)));
+  return el("tr", {}, ...[[name], [String(c.jobCount)], [where], [c.industry], [c.size], pages].map((cell) => el("td", {}, ...cell)));
 }
 
 function showCompany(key) {
@@ -120,9 +124,9 @@ async function load() {
 function exportList() {
   const columns = view === "jobs"
     ? ["source", "id", "url", ...records.FIELDS.job, "firstSeen", "lastSeen"]
-    : ["name", "jobCount", "locations", "industry", "size", "headquarters", "website", "sources", "pages", "description", "lastSeen"];
+    : ["name", "jobCount", "countries", "locations", "industry", "size", "headquarters", "website", "sources", "pages", "description", "lastSeen"];
   const rows = view === "jobs" ? shown : shown.map((c) => ({
-    ...c, locations: c.locations.join("; "), sources: c.sources.join("; "), pages: c.links.map((l) => l.url).join("; "),
+    ...c, countries: c.countries.join("; "), locations: c.locations.join("; "), sources: c.sources.join("; "), pages: c.links.map((l) => l.url).join("; "),
   }));
   const href = URL.createObjectURL(new Blob([toCsv(rows, columns)], { type: "text/csv" }));
   el("a", { href, download: `${view}-${new Date().toISOString().slice(0, 10)}.csv` }).click();

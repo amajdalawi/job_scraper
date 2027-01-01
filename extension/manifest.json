@@ -13,7 +13,7 @@
   "permissions": ["storage", "unlimitedStorage", "downloads", "alarms", "http://localhost/*", "http://127.0.0.1/*"],
   "icons": { "48": "icons/icon.svg", "96": "icons/icon.svg" },
   "background": {
-    "scripts": ["lib/records.js", "lib/csv.js", "background/store.js", "background/sync.js", "background/background.js"]
+    "scripts": ["lib/records.js", "lib/csv.js", "lib/places.js", "background/store.js", "background/sync.js", "background/background.js"]
   },
   "content_scripts": [
     {
