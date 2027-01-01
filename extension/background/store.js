@@ -1,7 +1,7 @@
 // Saved records in browser.storage.local, one entry per job or company.
 (function (root) {
   const JS = (root.JobScraper ||= {});
-  const { keyOf, nameId, companyOf, mergeRecord, needsSync } = JS.records;
+  const { keyOf, nameId, companyOf, mergeRecord, fromExport, combine, needsSync } = JS.records;
   const RECORD_KEY = /^(job|company):/;
   const DEFAULTS = { paused: false, syncUrl: "", lastSync: null };
 
@@ -34,6 +34,22 @@
         const now = new Date().toISOString();
         for (const r of records) saved[keyOf(r)] = mergeRecord(saved[keyOf(r)], r, now);
         await area.set(saved);
+      }),
+
+      // Adds records from an exported file to what is already saved.
+      importRecords: (list) => exclusive(async () => {
+        const incoming = list.map(fromExport).filter(Boolean);
+        const saved = await area.get(incoming.map((r) => r.key));
+        const changed = {};
+        const counts = { added: 0, updated: 0, unchanged: 0, skipped: list.length - incoming.length };
+        for (const r of incoming) {
+          const old = changed[r.key] || saved[r.key];
+          const next = old ? combine(old, r) : r;
+          counts[!old ? "added" : next === old ? "unchanged" : "updated"]++;
+          if (next !== old) changed[r.key] = next;
+        }
+        await area.set(changed);
+        return counts;
       }),
 
       // Marks the revisions that were sent. A record that changed while the

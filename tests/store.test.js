@@ -114,3 +114,32 @@ test("countries are added on save and to older jobs, and the page's own answer w
   await store.save([job({ location: "Bern" })]);
   assert.deepEqual((await countries())[1], ["Switzerland", "page"]);
 });
+
+test("an export can be imported into an empty store, and again without changes", async () => {
+  const a = JS.createStore(fakeArea()), b = JS.createStore(fakeArea());
+  await a.save([job({ companyName: "ACME", detail: "full", description: "Long" }), job({ id: "2" })]);
+  const file = JSON.parse(JSON.stringify(await a.all()));
+  assert.deepEqual(await b.importRecords(file), { added: 3, updated: 0, unchanged: 0, skipped: 0 });
+  assert.deepEqual(await b.all(), file);
+  assert.deepEqual(await b.importRecords(file), { added: 0, updated: 0, unchanged: 3, skipped: 0 });
+});
+
+test("importing an old backup never loses newer data", async () => {
+  const store = JS.createStore(fakeArea());
+  const old = { ...job({ location: "Old", salary: "50K", detail: "full", description: "Long" }), firstSeen: "2020-01-01T00:00:00Z", lastSeen: "2020-01-02T00:00:00Z", rev: 7 };
+  await store.save([job({ location: "New", detail: "full", description: "Newer" })]);
+  await store.markSynced(await store.all());
+  assert.equal((await store.importRecords([old])).updated, 1);
+  const [r] = await store.all();
+  assert.deepEqual([r.location, r.salary, r.description, r.firstSeen, r.rev], ["New", "50K", "Newer", old.firstSeen, 8]);
+  assert.equal((await store.unsynced()).length, 1);
+});
+
+test("import skips junk and unsafe addresses", async () => {
+  const store = JS.createStore(fakeArea());
+  const good = { ...job({ url: "javascript:alert(1)" }), firstSeen: "2026-12-01", lastSeen: "2026-12-01", key: "settings", extra: 1, description: { a: 1 } };
+  const counts = await store.importRecords([good, null, 5, {}, { ...good, type: "constructor" }, { ...good, source: "x" }, { ...good, lastSeen: "?" }]);
+  assert.deepEqual([counts.added, counts.skipped], [1, 6]);
+  const [r] = await store.all();
+  assert.deepEqual([r.key, r.url, r.description, "extra" in r], ["job:linkedin:1", "", "", false]);
+});

@@ -56,6 +56,12 @@ const handlers = {
   },
   sync: () => sync(),
   export: ({ format }) => exportFile(format),
+  async import({ records }) {
+    const counts = await store.importRecords(records);
+    await store.upgrade(); // the file may come from an older version
+    await updateBadge();
+    return counts;
+  },
   async clear() { await store.clear(); await updateBadge(); },
 };
 

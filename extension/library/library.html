@@ -41,7 +41,10 @@
     <span id="count" role="status"></span>
     <button id="reset">Clear filters</button>
     <button id="export">Export this list (CSV)</button>
+    <button id="import">Import JSON</button>
+    <input id="import-file" type="file" accept=".json,application/json" aria-label="Exported JSON file" hidden>
   </div>
+  <p id="notice" role="status" hidden></p>
 
   <div id="jobs-view" class="split">
     <ul id="jobs"></ul>

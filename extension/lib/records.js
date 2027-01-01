@@ -59,7 +59,40 @@
     return merged;
   }
 
+  // A record from an exported file, reduced to known text fields. Null if unusable.
+  function fromExport(r) {
+    const text = (v) => (typeof v === "string" ? v : "");
+    const web = (v) => (/^https?:\/\//i.test(text(v)) ? v : "");
+    const fields = Object.hasOwn(FIELDS, r?.type) ? FIELDS[r.type] : null;
+    const usable = fields && /^(linkedin|indeed)$/.test(r.source) && text(r.id) && text(r.type === "job" ? r.title : r.name);
+    const isDate = (v) => !Number.isNaN(Date.parse(text(v)));
+    if (!usable || !isDate(r.firstSeen) || !isDate(r.lastSeen)) return null;
+    const clean = { type: r.type, source: r.source, id: r.id, url: web(r.url), detail: r.detail === "full" ? "full" : "card" };
+    for (const field of fields) clean[field] = field === "companyUrl" ? web(r[field]) : text(r[field]);
+    return {
+      ...clean, key: keyOf(clean), firstSeen: r.firstSeen, lastSeen: r.lastSeen,
+      updatedAt: isDate(r.updatedAt) ? r.updatedAt : r.lastSeen,
+      rev: Number.isSafeInteger(r.rev) && r.rev > 0 ? r.rev : 1, syncedRev: 0,
+    };
+  }
+
+  // Combines a saved record with an imported one. The one seen last counts as
+  // the newer sighting. Returns `saved` itself if the import adds nothing.
+  function combine(saved, imported) {
+    const [older, newer] = saved.lastSeen <= imported.lastSeen ? [saved, imported] : [imported, saved];
+    const merged = mergeRecord(older, newer, newer.lastSeen);
+    merged.firstSeen = [saved.firstSeen, imported.firstSeen].sort()[0];
+    const differs = (fields) => fields.some((f) => merged[f] !== saved[f]);
+    const content = differs(["url", "detail", ...FIELDS[saved.type]]);
+    if (!content && !differs(["firstSeen", "lastSeen"])) return saved;
+    return {
+      ...merged, syncedRev: saved.syncedRev,
+      updatedAt: content ? new Date().toISOString() : saved.updatedAt,
+      rev: content ? Math.max(saved.rev, imported.rev) + 1 : saved.rev,
+    };
+  }
+
   const needsSync = (r) => r.rev !== r.syncedRev;
 
-  JS.records = { FIELDS, nameId, makeRecord, companyOf, keyOf, mergeRecord, needsSync };
+  JS.records = { FIELDS, nameId, makeRecord, companyOf, keyOf, mergeRecord, fromExport, combine, needsSync };
 })(globalThis);

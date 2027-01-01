@@ -7,6 +7,8 @@ A Firefox extension that saves job posts and companies from LinkedIn and Indeed 
 - Everything is kept in the browser. If you set a backend address, changes are sent there every 5 minutes.
 
 - "Browse jobs and companies" in the popup opens a full page with both lists, filters and CSV export.
+- "Export JSON" in the popup makes a full backup; "Import JSON" on the browse page adds one back
+  to what is already saved.
 
 It only reads pages you open. It never clicks, scrolls or loads anything itself.
 

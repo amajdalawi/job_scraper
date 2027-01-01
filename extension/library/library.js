@@ -133,6 +133,24 @@ function exportList() {
   setTimeout(() => URL.revokeObjectURL(href), 60000);
 }
 
+// The background script does the saving, so it can't clash with jobs being
+// saved from other tabs.
+async function importFile(file) {
+  const notice = $("notice");
+  notice.hidden = false;
+  notice.textContent = `Importing ${file.name}…`;
+  try {
+    const list = JSON.parse(await file.text());
+    if (!Array.isArray(list)) throw new Error("not a list");
+    const n = await browser.runtime.sendMessage({ type: "import", records: list });
+    notice.textContent = `Imported ${file.name}: ${n.added} added, ${n.updated} updated, ${n.unchanged} already here`
+      + (n.skipped ? `, ${n.skipped} skipped because they weren't valid records.` : ".");
+  } catch (e) {
+    console.warn("[Job Scraper]", e);
+    notice.textContent = `Couldn't import ${file.name}. Use a file made with "Export JSON" in the popup.`;
+  }
+}
+
 for (const b of document.querySelectorAll("[data-view]")) b.addEventListener("click", () => setView(b.dataset.view));
 for (const f of document.querySelectorAll(".filters")) {
   f.addEventListener("input", () => { limit = PAGE; render(); });
@@ -141,6 +159,12 @@ for (const f of document.querySelectorAll(".filters")) {
 $("reset").addEventListener("click", () => { form().reset(); limit = PAGE; render(); });
 $("more").addEventListener("click", () => { limit += PAGE; render(); });
 $("export").addEventListener("click", exportList);
+$("import").addEventListener("click", () => $("import-file").click());
+$("import-file").addEventListener("change", async (e) => {
+  const [file] = e.target.files;
+  if (file) await importFile(file);
+  e.target.value = ""; // so the same file can be chosen again
+});
 
 // Keep up with jobs saved in other tabs while this page is open.
 let timer;
