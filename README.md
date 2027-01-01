@@ -63,6 +63,16 @@ personal data) and adjust the parser against it. The popup's "This page" line sh
 being recognised. LinkedIn's class names are scrambled, so parsers use `componentkey`,
 `data-*` attributes, links and text instead.
 
+## Backend
+
+`python server/server.py` runs a small server that keeps everything in `server/jobs.db` (SQLite).
+In the popup, set the sync address to `http://127.0.0.1:8000/sync`.
+
+To keep the database on another PC, run the server there and forward the port over SSH. The
+sync address stays the same and the traffic is encrypted:
+
+    ssh -N -L 8000:127.0.0.1:8000 user@other-pc
+
 ## Backend contract
 
 The extension sends `POST <your address>` with JSON, at most 100 records per request:

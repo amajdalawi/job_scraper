@@ -4,3 +4,4 @@ dist/
 # Saved real pages can contain personal data
 tests/private/
 exports/
+server/jobs.db*
