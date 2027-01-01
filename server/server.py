@@ -34,5 +34,5 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Content-Length", "0")
         self.end_headers()
 
-print(f"Saving to {DB}\nSync address: http://127.0.0.1:8000/sync\nPress Ctrl+C to stop.", flush=True)
-HTTPServer(("127.0.0.1", 8000), Handler).serve_forever()
+print(f"Saving to {DB}\nSync address: http://127.0.0.1:12385/sync\nPress Ctrl+C to stop.", flush=True)
+HTTPServer(("127.0.0.1", 12385), Handler).serve_forever()
