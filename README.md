@@ -1,6 +1,6 @@
 # Job Scraper
 
-A Firefox extension that saves job posts and companies from LinkedIn and Indeed while you browse.
+A Firefox extension that saves job posts and companies from LinkedIn, Indeed and Xing while you browse.
 
 - Search results: every job in the list is saved as it loads, along with its company.
 - Opening a job: its full description is added to that same job, and the company's page address to its company.
@@ -57,11 +57,22 @@ City names come from [GeoNames](https://www.geonames.org/), licensed under
 | LinkedIn company page | Written without a real page |
 | Indeed job list, and the open job beside it | Tested on real pages (December 2026, English interface) |
 | Indeed job in its own tab, company page | Written without a real page |
+| Xing job list | Tested on a real page (January 2027, English interface) |
+| Xing job on its own page | Tested on one real page, as seen without logging in |
+| Xing company page | Not read |
 
 To fix a page, save its HTML in `tests/private/` (git-ignored, since pages can contain
 personal data) and adjust the parser against it. The popup's "This page" line shows what is
 being recognised. LinkedIn's class names are scrambled, so parsers use `componentkey`,
 `data-*` attributes, links and text instead.
+
+## Xing
+
+- Most Xing ads lead to the employer's or a partner's site. Those are saved from the list only,
+  without a description, because the extension doesn't run on other sites. They show no id, so
+  they are identified by company, title and city: reposts of the same ad become one job.
+- Xing shows its own salary estimates ("Gehalts-Prognose") and the list doesn't mark them as such.
+  Treat salaries saved from Xing as estimates.
 
 ## Backend
 

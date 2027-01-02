@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Job Scraper",
-  "version": "0.2.0",
-  "description": "Saves job posts and companies from the LinkedIn and Indeed pages you visit. Data stays in your browser unless you set a sync address.",
+  "version": "0.3.0",
+  "description": "Saves job posts and companies from the LinkedIn, Indeed and Xing pages you visit. Data stays in your browser unless you set a sync address.",
   "browser_specific_settings": {
     "gecko": {
       "id": "job-scraper@localhost.local",
@@ -17,7 +17,7 @@
   },
   "content_scripts": [
     {
-      "matches": ["https://*.linkedin.com/*", "https://*.indeed.com/*"],
+      "matches": ["https://*.linkedin.com/*", "https://*.indeed.com/*", "https://*.xing.com/*"],
       "js": [
         "lib/records.js",
         "lib/dom.js",
@@ -25,6 +25,7 @@
         "lib/jsonld.js",
         "parsers/linkedin.js",
         "parsers/indeed.js",
+        "parsers/xing.js",
         "content/content.js"
       ],
       "run_at": "document_idle"

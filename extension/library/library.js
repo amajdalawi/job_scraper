@@ -1,7 +1,7 @@
 const { createStore, toCsv, catalog, records, places } = globalThis.JobScraper;
 const store = createStore(browser.storage.local);
 const $ = (id) => document.getElementById(id);
-const SITES = { linkedin: "LinkedIn", indeed: "Indeed" };
+const SITES = { linkedin: "LinkedIn", indeed: "Indeed", xing: "Xing" };
 const PAGE = 200;
 
 let data = { jobs: [], companies: [] };
@@ -99,7 +99,7 @@ function render() {
   const total = data[view].length;
   $("jobs-total").textContent = data.jobs.length;
   $("companies-total").textContent = data.companies.length;
-  $("count").textContent = !total ? "Nothing saved yet. Browse jobs on LinkedIn or Indeed and they will appear here."
+  $("count").textContent = !total ? "Nothing saved yet. Browse jobs on LinkedIn, Indeed or Xing and they will appear here."
     : shown.length === total ? `${total} ${view}` : `${shown.length} of ${total} ${view}`;
   $("export").disabled = !shown.length;
   $("more").hidden = shown.length <= limit;

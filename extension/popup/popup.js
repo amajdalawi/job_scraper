@@ -14,7 +14,7 @@ async function render() {
     item.title = `${job.title}, ${job.companyName}${job.described ? " (description saved)" : ""}`;
     return item;
   }));
-  if (!s.recent.length) $("recent").textContent = "Nothing yet. Open a job search on LinkedIn or Indeed.";
+  if (!s.recent.length) $("recent").textContent = "Nothing yet. Open a job search on LinkedIn, Indeed or Xing.";
 
   if (document.activeElement !== $("sync-url")) $("sync-url").value = s.settings.syncUrl;
   $("sync-now").disabled = !s.settings.syncUrl;
@@ -27,7 +27,7 @@ async function render() {
 async function renderPage() {
   const [tab] = await browser.tabs.query({ active: true, currentWindow: true });
   const found = await browser.tabs.sendMessage(tab.id, { type: "inspect" }).catch(() => null);
-  if (!found) return void ($("page").textContent = "Not a LinkedIn or Indeed page (or reload the tab).");
+  if (!found) return void ($("page").textContent = "Not a LinkedIn, Indeed or Xing page (or reload the tab).");
   const cards = found.filter((r) => r.type === "job" && r.detail === "card").length;
   const open = found.find((r) => r.type === "job" && r.detail === "full");
   const company = found.find((r) => r.type === "company");

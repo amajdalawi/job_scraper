@@ -64,7 +64,7 @@
     const text = (v) => (typeof v === "string" ? v : "");
     const web = (v) => (/^https?:\/\//i.test(text(v)) ? v : "");
     const fields = Object.hasOwn(FIELDS, r?.type) ? FIELDS[r.type] : null;
-    const usable = fields && /^(linkedin|indeed)$/.test(r.source) && text(r.id) && text(r.type === "job" ? r.title : r.name);
+    const usable = fields && /^(linkedin|indeed|xing)$/.test(r.source) && text(r.id) && text(r.type === "job" ? r.title : r.name);
     const isDate = (v) => !Number.isNaN(Date.parse(text(v)));
     if (!usable || !isDate(r.firstSeen) || !isDate(r.lastSeen)) return null;
     const clean = { type: r.type, source: r.source, id: r.id, url: web(r.url), detail: r.detail === "full" ? "full" : "card" };

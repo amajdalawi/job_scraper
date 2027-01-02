@@ -20,11 +20,13 @@
         .find((d) => list(d?.["@type"]).includes("JobPosting"));
       if (!job) continue;
       return {
+        url: job.url || "",
         title: JS.dom.squash(job.title),
         companyName: JS.dom.squash(job.hiringOrganization?.name),
         location: list(job.jobLocation).map((l) =>
           [l.address?.addressLocality, l.address?.addressRegion].filter(Boolean).join(", ")
         ).filter(Boolean).join("; "),
+        country: list(job.jobLocation)[0]?.address?.addressCountry || "",
         salary: salaryText(job.baseSalary),
         employmentType: list(job.employmentType).join(", "),
         postedAt: job.datePosted || "",
